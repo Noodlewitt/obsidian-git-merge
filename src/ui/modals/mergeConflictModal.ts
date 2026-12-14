@@ -19,18 +19,7 @@ export class MergeConflictModal extends Modal {
         if (conflicts.length > 0) {
             contentEl.createEl("h3", { text: "Resolve the conflicts" });
             contentEl.createEl("p", {
-                text: "Git could not combine some parts automatically. Open each conflicted file and review every highlighted conflict block.",
-            });
-
-            const steps = contentEl.createEl("ol");
-            steps.createEl("li", {
-                text: "Choose “Keep ours” for your local text, “Keep theirs” for the incoming text, “Keep both”, or edit the block manually.",
-            });
-            steps.createEl("li", {
-                text: "When the file's conflict count reaches zero, select the plus icon next to it to mark it as resolved.",
-            });
-            steps.createEl("li", {
-                text: "Repeat this for every file in the Conflicts section.",
+                text: "Select Resolve in the source control view, or run the “Resolve conflicts” command. Choose a version for each conflict, then save the file.",
             });
         } else {
             const resolved = contentEl.createDiv({
@@ -46,7 +35,7 @@ export class MergeConflictModal extends Modal {
 
         contentEl.createEl("h3", { text: "Finish the merge" });
         contentEl.createEl("p", {
-            text: "After the Conflicts section is empty, enter a commit message and commit the staged changes. This finishes the merge. You can then push normally.",
+            text: "After the Conflicts section is empty, select Finish merge in the source control view. You can then push normally. Abort returns to the state before the merge.",
         });
 
         const buttons = contentEl.createDiv({ cls: "modal-button-container" });

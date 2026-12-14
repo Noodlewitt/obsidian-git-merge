@@ -954,3 +954,113 @@ div:hover > .git-gutter-marker.git-changedelete {
 .is-mobile .git-conflict-actions-widget .nav-action-button {
     flex: 1 1 auto;
 }
+
+.git-resolver {
+    display: flex;
+    flex-direction: column;
+    gap: var(--size-4-3);
+
+    > * {
+        flex-shrink: 0;
+    }
+
+    pre {
+        margin: 0;
+        padding: var(--size-4-2);
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+        max-height: 40vh;
+        overflow: auto;
+        user-select: text;
+        font-family: var(--font-monospace);
+        font-size: var(--font-ui-small);
+    }
+
+    img {
+        display: block;
+        max-width: 100%;
+        max-height: 40vh;
+    }
+
+    .git-resolver-header {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--size-4-2);
+
+        select {
+            flex: 1;
+            min-width: 12em;
+        }
+    }
+
+    .git-resolver-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--size-4-2);
+    }
+
+    .git-resolver-context {
+        color: var(--text-muted);
+    }
+
+    .git-resolver-card {
+        display: flex;
+        flex-direction: column;
+        gap: var(--size-4-2);
+        padding: var(--size-4-3);
+        border: 1px solid var(--git-change);
+        border-radius: var(--radius-m);
+
+        &.is-resolved {
+            border-color: var(--git-insert);
+        }
+    }
+
+    .git-resolver-title,
+    .git-resolver-label {
+        font-weight: var(--font-semibold);
+    }
+
+    .git-resolver-version {
+        display: flex;
+        flex-direction: column;
+        gap: var(--size-4-2);
+        padding: var(--size-4-2);
+        border-radius: var(--radius-s);
+    }
+
+    .git-resolver-local {
+        background: var(--git-conflict-ours-bg);
+    }
+
+    .git-resolver-incoming {
+        background: var(--git-conflict-theirs-bg);
+    }
+
+    .git-resolver-size {
+        color: var(--text-muted);
+        font-size: var(--font-ui-smaller);
+    }
+
+    .git-resolver-input {
+        width: 100%;
+        resize: vertical;
+        font-family: var(--font-monospace);
+        font-size: var(--font-ui-small);
+    }
+
+    .git-resolver-file {
+        min-height: 50vh;
+    }
+
+    .git-resolver-footer {
+        position: sticky;
+        bottom: 0;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--size-4-2);
+        padding: var(--size-4-2) 0;
+        background: var(--background-primary);
+    }
+}

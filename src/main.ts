@@ -23,6 +23,7 @@ import {
     READ_ONLY_FILE_VIEW_CONFIG,
     SOURCE_CONTROL_VIEW_CONFIG,
     SPLIT_DIFF_VIEW_CONFIG,
+    CONFLICT_VIEW_CONFIG,
 } from "./constants";
 import type { GitManager } from "./gitManager/gitManager";
 import { IsomorphicGit } from "./gitManager/isomorphicGit";
@@ -42,6 +43,7 @@ import DiffView from "./ui/diff/diffView";
 import SplitDiffView from "./ui/diff/splitDiffView";
 import HistoryView from "./ui/history/historyView";
 import ReadOnlyFileView from "./ui/readOnlyFileView";
+import ConflictView from "./ui/conflict/conflictView";
 import { MergeConflictModal } from "./ui/modals/mergeConflictModal";
 import { RebaseConflictModal } from "./ui/modals/rebaseConflictModal";
 import GitView from "./ui/sourceControl/sourceControl";
@@ -313,6 +315,10 @@ export default class ObsidianGit extends Plugin {
 
         this.registerView(DIFF_VIEW_CONFIG.type, (leaf) => {
             return new DiffView(leaf, this);
+        });
+
+        this.registerView(CONFLICT_VIEW_CONFIG.type, (leaf) => {
+            return new ConflictView(leaf, this);
         });
 
         this.registerView(SPLIT_DIFF_VIEW_CONFIG.type, (leaf) => {
@@ -770,7 +776,7 @@ export default class ObsidianGit extends Plugin {
             count > 0
                 ? `Merge conflict in ${count} ${
                       count == 1 ? "file" : "files"
-                  }. Resolve conflicts and commit manually.`
+                  }. Select Resolve in the source control view.`
                 : "Merge conflict. Resolve conflicts and commit manually."
         );
     }

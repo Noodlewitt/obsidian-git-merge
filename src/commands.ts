@@ -4,6 +4,10 @@ import { SimpleGit } from "./gitManager/simpleGit";
 import ObsidianGit from "./main";
 import { openHistoryInGitHub, openLineInGitHub } from "./openInGitHub";
 import { IgnoreModal } from "./ui/modals/ignoreModal";
+import {
+    abortMergeOrRebase,
+    openConflictResolver,
+} from "./ui/conflict/mergeControls";
 import { togglePreviewHunk } from "./editor/signs/tooltip";
 
 export function addCommmands(plugin: ObsidianGit) {
@@ -49,6 +53,33 @@ export function addCommmands(plugin: ObsidianGit) {
             // Is not needed for the first open, but allows to refresh the view
             // per hotkey even if already opened
             app.workspace.trigger("obsidian-git:refresh");
+        },
+    });
+    plugin.addCommand({
+        id: "resolve-conflicts",
+        name: "Resolve conflicts",
+        checkCallback: (checking) => {
+            if (!plugin.gitReady) return false;
+            if (!checking) {
+                openConflictResolver(plugin).catch((e) =>
+                    plugin.displayError(e)
+                );
+            }
+            return true;
+        },
+    });
+    plugin.addCommand({
+        id: "abort-merge",
+        name: "Abort merge or rebase",
+        checkCallback: (checking) => {
+            const { mergeInProgress, rebaseInProgress } = plugin.state;
+            if (!plugin.gitReady || !(mergeInProgress || rebaseInProgress)) {
+                return false;
+            }
+            if (!checking) {
+                abortMergeOrRebase(plugin).catch((e) => plugin.displayError(e));
+            }
+            return true;
         },
     });
     plugin.addCommand({

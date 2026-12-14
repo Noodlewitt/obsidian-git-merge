@@ -11,6 +11,7 @@
     import { FileType } from "src/types";
     import { arrayProxyWithNewLength, getDisplayPath } from "src/utils";
     import { slide } from "svelte/transition";
+    import MergeBanner from "./components/mergeBanner.svelte";
     import ConflictFileComponent from "./components/conflictFileComponent.svelte";
     import FileComponent from "./components/fileComponent.svelte";
     import PulledFileComponent from "./components/pulledFileComponent.svelte";
@@ -545,7 +546,7 @@
                     id="rebase-status"
                     class="clickable-icon nav-action-button rebase-status"
                     data-icon="git-branch"
-                    aria-label="Rebase in progress — select for help continuing or aborting in a terminal"
+                    aria-label="Rebase in progress — select for help"
                     bind:this={buttons[12]}
                     onclick={() => plugin.openRebaseConflictHelp()}
                 ></div>
@@ -561,6 +562,14 @@
             {/if}
         </div>
     </div>
+    {#if mergeInProgress || rebaseInProgress}
+        <MergeBanner
+            {plugin}
+            rebase={rebaseInProgress}
+            conflicts={status?.conflicted.length ?? 0}
+            conflictsOutsideVault={status?.conflictedOutsideVault ?? 0}
+        />
+    {/if}
     <div class="git-commit-msg">
         <textarea
             {rows}

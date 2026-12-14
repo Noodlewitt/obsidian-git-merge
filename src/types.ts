@@ -541,6 +541,23 @@ export class NoNetworkError extends Error {
     }
 }
 
+export interface ConflictVersion {
+    /** Git file mode, e.g. `100644`. */
+    mode: string;
+    data: Uint8Array;
+}
+
+/**
+ * The index stages of an unmerged file. A missing side means the file does
+ * not exist there. During a rebase, `ours` is the branch being rebased onto
+ * and `theirs` is the commit being replayed.
+ */
+export interface ConflictStages {
+    base?: ConflictVersion;
+    ours?: ConflictVersion;
+    theirs?: ConflictVersion;
+}
+
 export class GitConflictError extends Error {
     constructor(
         public readonly files: string[],

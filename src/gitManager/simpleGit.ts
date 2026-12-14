@@ -32,6 +32,7 @@ import type {
 } from "../types";
 import {
     GitConflictError,
+    type ConflictStages,
     GitOperation,
     GitUnrelatedHistoriesError,
     NoNetworkError,
@@ -163,6 +164,7 @@ export class SimpleGit extends GitManager {
                 allowEnvironment: [
                     ...Object.keys(envs),
                     "GIT_ASKPASS",
+                    "GIT_EDITOR",
                     "SSH_ASKPASS",
                     "SSH_ASKPASS_REQUIRE",
                     "OBSIDIAN_GIT_ASKPASS_PORT",
@@ -524,7 +526,10 @@ export class SimpleGit extends GitManager {
                 (e) => e.workingDir !== " " && !conflictedPaths.has(e.path)
             ),
             staged: allFilesFormatted.filter(
-                (e) => e.index !== " " && e.index != "U"
+                (e) =>
+                    e.index !== " " &&
+                    e.index != "U" &&
+                    !conflictedPaths.has(e.path)
             ),
             conflicted,
             stagedOutsideVault,
@@ -780,6 +785,66 @@ export class SimpleGit extends GitManager {
 
         args.push("ls-files", "--", relativePath);
         return this.git.raw(args).then((x) => x.trim() !== "");
+    }
+
+    async getConflictStages(path: string): Promise<ConflictStages> {
+        const output = await this.git.raw([
+            "ls-files",
+            "-u",
+            "-z",
+            "--",
+            `:(literal)${path}`,
+        ]);
+        const stages: ConflictStages = {};
+        const names = ["base", "ours", "theirs"] as const;
+        for (const record of output.split("\0").filter(Boolean)) {
+            const [mode, oid, stage] = record.split("\t")[0]!.split(" ");
+            const name = names[Number(stage) - 1];
+            if (!name || !mode || !oid) continue;
+            // Submodule entries (160000) point at a commit, not a blob.
+            const data =
+                mode === "160000"
+                    ? new Uint8Array()
+                    : new Uint8Array(
+                          (await this.git.binaryCatFile([
+                              "blob",
+                              oid,
+                          ])) as Uint8Array
+                      );
+            stages[name] = { mode, data };
+        }
+        return stages;
+    }
+
+    async abortMerge(): Promise<void> {
+        await this.runConflictCommand(["merge", "--abort"]);
+    }
+
+    async continueRebase(): Promise<void> {
+        // Git must not wait for an editor to confirm the commit message.
+        // GIT_EDITOR takes precedence over any configuration.
+        this.git.env({ ...this.gitEnvironment, GIT_EDITOR: "true" });
+        try {
+            await this.runConflictCommand(["rebase", "--continue"]);
+        } finally {
+            this.git.env(this.gitEnvironment ?? {});
+        }
+    }
+
+    async abortRebase(): Promise<void> {
+        await this.runConflictCommand(["rebase", "--abort"]);
+    }
+
+    private async runConflictCommand(args: string[]): Promise<void> {
+        try {
+            await this.git.raw(args);
+        } catch (error) {
+            // A continued rebase can stop at the next conflict.
+            await this.throwConflictError(error);
+        } finally {
+            this.app.workspace.trigger("obsidian-git:head-change");
+            this.app.workspace.trigger("obsidian-git:refs-changed");
+        }
     }
 
     async commitAll({

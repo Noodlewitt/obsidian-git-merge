@@ -130,6 +130,20 @@ export class RepoFileSystem {
         }
     }
 
+    /** Creates the missing parent folders of a file. */
+    async createParentFolders(filePath: string): Promise<void> {
+        const parts = this.normalize(filePath).split("/").slice(0, -1);
+        for (let i = 1; i <= parts.length; i++) {
+            const folder = parts.slice(0, i).join("/");
+            if (await this.exists(folder)) continue;
+            if (Platform.isDesktopApp) {
+                await fs.mkdir(this.absolute(folder));
+            } else {
+                await this.app.vault.adapter.mkdir(folder);
+            }
+        }
+    }
+
     async remove(filePath: string): Promise<void> {
         filePath = this.normalize(filePath);
         const file = this.cached(filePath);

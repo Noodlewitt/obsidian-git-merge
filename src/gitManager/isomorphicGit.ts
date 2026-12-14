@@ -28,6 +28,7 @@ import type {
 } from "../types";
 import {
     GitConflictError,
+    type ConflictStages,
     GitOperation,
     GitUnrelatedHistoriesError,
     type DiffFile,
@@ -250,6 +251,107 @@ export class IsomorphicGit extends GitManager {
             notice?.hide();
             throw error;
         }
+    }
+
+    async getConflictStages(path: string): Promise<ConflictStages> {
+        type Entry = { oid: string; mode: number } | undefined;
+        const entries = await this.wrapFS(
+            GitIndexManager.acquire(
+                {
+                    fs: new FileSystem(this.fs),
+                    gitdir: this.getGitDirPath(),
+                    cache: {},
+                },
+                (index) => {
+                    const { entriesMap } = index as unknown as {
+                        entriesMap: Map<string, { stages: Entry[] }>;
+                    };
+                    return entriesMap.get(path)?.stages;
+                }
+            ) as Promise<Entry[] | undefined>
+        );
+        const stages: ConflictStages = {};
+        const names = ["base", "ours", "theirs"] as const;
+        for (const [i, name] of names.entries()) {
+            const entry = entries?.[i + 1];
+            if (!entry) continue;
+            const mode = entry.mode.toString(8);
+            // Submodule entries (160000) point at a commit, not a blob.
+            const data =
+                mode === "160000"
+                    ? new Uint8Array()
+                    : (
+                          await this.wrapFS(
+                              git.readBlob({
+                                  ...this.getRepo(),
+                                  oid: entry.oid,
+                              })
+                          )
+                      ).blob;
+            stages[name] = { mode, data };
+        }
+        return stages;
+    }
+
+    async abortMerge(): Promise<void> {
+        const theirs = (await this.getMergeHeads())[0];
+        if (theirs === undefined) {
+            throw new Error("There is no merge to abort.");
+        }
+        const head = await this.resolveRef("HEAD");
+        const bases = (await this.wrapFS(
+            git.findMergeBase({ ...this.getRepo(), oids: [head, theirs] })
+        )) as string[];
+        // Only restore files the merge can have touched, so that unrelated
+        // local edits survive.
+        const incoming = await this.getFileChanges(bases[0] ?? head, theirs);
+        const paths = new Set([
+            ...(await this.getConflictedFiles()),
+            ...incoming.map((file) => file.path),
+        ]);
+        for (const filepath of paths) {
+            await this.restoreFile(head, filepath);
+        }
+        await this.clearMergeState();
+        this.plugin.setPluginState({ mergeInProgress: false });
+        this.app.workspace.trigger("obsidian-git:refs-changed");
+    }
+
+    /** Resets a file in the index and worktree to its state in `commit`. */
+    private async restoreFile(commit: string, filepath: string): Promise<void> {
+        const vaultPath = this.getRelativeVaultPath(filepath);
+        let blob: Uint8Array | undefined;
+        try {
+            blob = (
+                await this.wrapFS(
+                    git.readBlob({ ...this.getRepo(), oid: commit, filepath })
+                )
+            ).blob;
+        } catch (error) {
+            if (!(error instanceof Errors.NotFoundError)) throw error;
+        }
+        const fileSystem = this.plugin.fileSystem;
+        if (blob === undefined) {
+            if (await fileSystem.exists(vaultPath)) {
+                await fileSystem.remove(vaultPath);
+            }
+            await this.wrapFS(git.remove({ ...this.getRepo(), filepath }));
+        } else {
+            await fileSystem.createParentFolders(vaultPath);
+            await fileSystem.writeBinary(
+                vaultPath,
+                new Uint8Array(blob).buffer
+            );
+            await this.wrapFS(git.add({ ...this.getRepo(), filepath }));
+        }
+    }
+
+    continueRebase(): Promise<void> {
+        return Promise.reject(new Error("Rebase is not supported on mobile."));
+    }
+
+    abortRebase(): Promise<void> {
+        return this.continueRebase();
     }
 
     async commitAll({

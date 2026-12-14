@@ -105,6 +105,12 @@ export const DIFF_VIEW_CONFIG = {
     icon: "git-pull-request",
 };
 
+export const CONFLICT_VIEW_CONFIG = {
+    type: "git-conflict-view",
+    name: "Resolve conflicts",
+    icon: "git-merge",
+};
+
 export const DEFAULT_WIN_GIT_PATH = "C:\\Program Files\\Git\\cmd\\git.exe";
 export const ASK_PASS_SCRIPT_FILE = "obsidian_askpass.sh";
 

@@ -18,6 +18,7 @@ function createNodeVault(root: string) {
         vaultPath === "/" || vaultPath === "" ? name : `${vaultPath}/${name}`;
 
     const adapter = {
+        getBasePath: () => root,
         exists: async (vaultPath: string) => {
             try {
                 await stat(resolve(vaultPath));

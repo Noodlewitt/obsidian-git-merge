@@ -2,6 +2,7 @@
     import { setIcon, TFile } from "obsidian";
     import type { GitManager } from "src/gitManager/gitManager";
     import { getDisplayPath, getNewLeaf, getTooltipSide } from "src/utils";
+    import { openConflictResolver } from "src/ui/conflict/mergeControls";
     import type GitView from "../sourceControl";
 
     interface Props {
@@ -13,6 +14,7 @@
 
     let { path, count, view, manager }: Props = $props();
     let button: HTMLElement | undefined = $state();
+    let openButton: HTMLElement | undefined = $state();
     let resolvedIcon: HTMLElement | undefined = $state();
 
     let vaultPath = $derived(manager.getRelativeVaultPath(path));
@@ -23,8 +25,19 @@
     });
 
     $effect(() => {
+        if (openButton) setIcon(openButton, "go-to-file");
+    });
+
+    $effect(() => {
         if (resolvedIcon) setIcon(resolvedIcon, "check");
     });
+
+    function openResolver(event: MouseEvent) {
+        event.stopPropagation();
+        openConflictResolver(view.plugin, path).catch((e) =>
+            view.plugin.displayError(e)
+        );
+    }
 
     function open(event: MouseEvent) {
         event.stopPropagation();
@@ -49,7 +62,7 @@
 <!-- svelte-ignore a11y_no_static_element_interactions -->
 <!-- svelte-ignore a11y_unknown_aria_attribute -->
 <!-- svelte-ignore a11y_mouse_events_have_key_events -->
-<main onclick={open} class="tree-item nav-file">
+<main onclick={openResolver} class="tree-item nav-file">
     <div
         class="tree-item-self is-clickable nav-file-title"
         data-path={vaultPath}
@@ -61,6 +74,12 @@
         </div>
         <div class="git-tools">
             <div class="buttons">
+                <div
+                    aria-label="Open file"
+                    bind:this={openButton}
+                    onclick={open}
+                    class="clickable-icon"
+                ></div>
                 <div
                     aria-label="Mark resolved"
                     bind:this={button}
@@ -89,13 +108,13 @@
 <style lang="scss">
     .git-tools {
         display: grid;
-        grid-template-columns: var(--icon-m, 18px) 4ch;
+        grid-template-columns: max-content 4ch;
         column-gap: var(--size-2-1);
         align-items: center;
     }
 
     .git-tools .buttons {
-        width: var(--icon-m, 18px);
+        display: flex;
     }
 
     .git-tools .type.conflict {

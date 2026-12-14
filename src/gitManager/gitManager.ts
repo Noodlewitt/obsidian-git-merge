@@ -15,6 +15,7 @@ import type {
     PushResult,
     Status,
     TreeItem,
+    ConflictStages,
 } from "../types";
 
 export abstract class GitManager {
@@ -52,6 +53,16 @@ export abstract class GitManager {
      * conflict. HEAD is detached until the rebase is continued or aborted.
      */
     abstract isRebaseInProgress(): Promise<boolean>;
+
+    /** `path` is relative to the repository. */
+    abstract getConflictStages(path: string): Promise<ConflictStages>;
+
+    /** Returns to the state before the merge started. */
+    abstract abortMerge(): Promise<void>;
+
+    abstract continueRebase(): Promise<void>;
+
+    abstract abortRebase(): Promise<void>;
 
     abstract commitAll(_: {
         message: string;

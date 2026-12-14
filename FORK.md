@@ -27,7 +27,7 @@ From WSL, a Windows vault is under `/mnt/c/...`. Or copy `main.js`,
 ### Android
 
 With a GitHub release (see below): install the **BRAT** community plugin, choose
-**Add beta plugin**, and enter `Noodlewitt/obsidian-git`. This works on desktop
+**Add beta plugin**, and enter `Noodlewitt/obsidian-git-merge`. This works on desktop
 too, and picks up later releases.
 
 Without a release: copy the three files into
